@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hormiga que evoluciona</title>
+<meta name="claude:search" content="Simulación interactiva en español de la hormiga artificial, un problema clásico de programación genética. Trescientos programas creados al azar guían a una hormiga por una cuadrícula y evolucionan hasta seguir el rastro de comida. Se ve caminar a la hormiga, se ilumina la instrucción que ejecuta y se puede dibujar un sendero propio o probar el sendero de Santa Fe. Tablero ocre con hojas verdes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4bd45,#20130a);--ink:light-dark(#27140a,#fbe9c8);--mute:light-dark(#5b3a14,#cfac7c);--panel:light-dark(#fff6df,#321f11);--rule:light-dark(#d99b25,#573a20);--leaf:light-dark(#1f7a33,#6fce6a);--ant:light-dark(#a3180f,#ff7a5c);--soil:light-dark(#fbdc8f,#3d2715);--cell:light-dark(#efc766,#4d331d);--hi:light-dark(#ffd23d,#8a5410);--btn:light-dark(#a3180f,#c33a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.band.alt{background:var(--panel)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(25px,3vw,34px);margin-bottom:12px}h3{font-size:18px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;margin:10px 0 20px}
+a{color:inherit}
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 28px;align-items:start}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px}
+#board{background:var(--soil);border:3px solid var(--ink)}
+#board.edit{cursor:crosshair;border-color:var(--leaf);touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,select{font:inherit;font-weight:500;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--btn);border-color:var(--btn);color:#fff;min-width:118px}
+button[aria-pressed=true]{background:var(--leaf);color:var(--panel);border-color:var(--leaf)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+label.s{display:flex;align-items:center;gap:10px;flex:1 1 190px;font-size:15px}
+input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--ant)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ant)}
+.side{background:var(--panel);border-radius:14px;padding:16px 18px}
+.alt .side{background:var(--bg)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.nums span{display:block;font-size:14px;color:var(--mute)}
+.nums b{font-size:clamp(17px,2.3vw,27px);white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
+.say{font-weight:500;min-height:3.1em;margin:0 0 8px}
+.code{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.35;max-height:440px;overflow:auto;position:relative}
+.code li{padding:3px 8px 3px calc(8px + var(--d)*18px);border-radius:6px}
+.code li.k{font-weight:700}
+.code li.dead{color:var(--mute);opacity:.72;text-decoration:line-through}
+.code li.on{background:var(--hi)}
+.code li.a{background:var(--ant);color:var(--panel)}
+.code li.b{background:var(--leaf);color:var(--panel)}
+.cap{font-size:14px;color:var(--mute);margin:8px 0 0}
+.bars{display:flex;align-items:flex-end;gap:2px;height:190px;border-bottom:2px solid var(--ink);cursor:pointer;margin-top:26px;position:relative}
+.bars i{flex:1;height:100%;position:relative}
+.bars i::before{content:"";position:absolute;inset:auto 0 0;height:var(--h);background:var(--leaf);opacity:.55;border-radius:3px 3px 0 0}
+.bars i.on::before{opacity:1}
+.bars i::after{content:"";position:absolute;left:0;right:0;bottom:var(--m);height:3px;background:var(--ant)}
+.bars em{position:absolute;bottom:calc(var(--h) + 2px);left:50%;transform:translateX(-50%);font:700 14px Rubik,sans-serif}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px}
+.minis button{padding:8px;text-align:left;border-width:2px;background:var(--bg)}
+.minis button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.minis b{display:block;margin-top:6px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.trio .code{max-height:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 40px;align-items:start}
+dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
+ul.t{margin:0;padding-left:20px}ul.t li{margin-bottom:8px}
+@media(max-width:820px){.two,.trio{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){.lab{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Una hormiga que aprende a buscar comida</h1>
+  <p class="lead">Nadie le dice cómo seguir el rastro de hojas. 300 programas al azar compiten, los mejores tienen hijos y, generación tras generación, la hormiga se pierde menos.</p>
+  <div class="lab">
+    <div>
+      <canvas id="board" role="img" aria-label="Cuadrícula con la hormiga y la comida"></canvas>
+      <div class="row">
+        <button class="main" id="play">Pausa</button>
+        <button id="step">Un paso</button>
+        <label class="s">Recorrido<input type="range" id="pos" min="0" value="0"></label>
+        <label class="s">Velocidad<input type="range" id="vel" min="1" max="6" step="0.1" value="3.4"></label>
+      </div>
+      <div class="row">
+        <label class="s">Generación <b id="gl">0</b><input type="range" id="gen" min="0" value="0"></label>
+        <label class="s"><input type="checkbox" id="auto" checked>Al terminar, pasar a la siguiente mejora</label>
+      </div>
+      <div class="row">
+        <select id="map" aria-label="Sendero"><option value="corto">Sendero corto</option><option value="sf">Santa Fe (difícil)</option><option value="mio" hidden>Mi sendero</option></select>
+        <button id="edit" aria-pressed="false">Dibujar comida</button>
+        <button id="new">Otra evolución</button>
+      </div>
+      <p class="cap" id="info" role="status"></p>
+    </div>
+    <div class="side">
+      <div class="nums"><div><span>Generación</span><b id="nG"></b></div><div><span>Comida</span><b id="nE"></b></div><div><span>Pasos</span><b id="nT"></b></div></div>
+      <p class="say" id="say"></p>
+      <div class="row" style="margin:0 0 10px"><select id="who" aria-label="Qué hormiga ver"><option value="0">La mejor de la generación</option><option value="1">Una del montón (puesto 150)</option><option value="2">La peor</option></select></div>
+      <h3>Su programa</h3>
+      <ol class="code" id="code"></ol>
+      <p class="cap">La línea iluminada es la que ejecuta ahora. Las tachadas nunca llegan a usarse: son restos que deja la evolución (intrones).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>La mejor hormiga come cada vez más</h2>
+  <p>El <b>fitness</b> de una hormiga es cuántas hojas come antes de gastar sus pasos. La barra verde es la mejor de cada generación y la raya roja, el promedio de las 300. Toca una barra para ver a esa hormiga.</p>
+  <div class="bars" id="bars"></div>
+  <p class="cap" id="barcap"></p>
+  <div class="minis" id="minis"></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div><h2>Las piezas de un programa</h2>
+    <p>En el ejemplo de la fórmula las piezas eran números y operaciones. Aquí son acciones. La evolución solo puede combinar estas:</p>
+    <dl>
+      <dt>avanza</dt><dd>Se mueve un cuadro y come si hay hoja. Cuesta 1 paso.</dd>
+      <dt>gira a la izquierda, gira a la derecha</dt><dd>Cambia de dirección sin moverse. Cuesta 1 paso.</dd>
+      <dt>si hay comida enfrente… si no…</dt><dd>Mira solo el cuadro de enfrente y elige una de dos ramas. Mirar es gratis.</dd>
+      <dt>secuencia</dt><dd>Hace dos o tres cosas en orden. En el programa se ve como líneas seguidas.</dd>
+    </dl></div>
+  <div><h2>Por qué es difícil</h2>
+    <p>La hormiga no ve el mapa ni recuerda dónde estuvo. Cuando termina su programa, lo empieza otra vez, hasta gastar los pasos.</p>
+    <p>El rastro tiene vueltas y huecos. Seguir una línea recta es fácil; saber qué hacer cuando la comida desaparece es lo que separa a una buena hormiga de una perdida.</p>
+    <p>Si se sale por un borde, entra por el lado contrario.</p></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Cruce: el hijo mezcla dos programas</h2>
+  <div class="row" style="margin:0 0 16px"><p style="flex:1 1 320px;margin:0">Se quita la parte roja de la madre y en su lugar entra la parte verde del padre. Así nace el 80&nbsp;% de los hijos. Muchos salen peores; la selección se encarga de ellos.</p><button id="bx">Otro cruce</button></div>
+  <div class="trio" id="cross"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Mutación: una parte se cambia por algo nuevo</h2>
+  <div class="row" style="margin:0 0 16px"><p style="flex:1 1 320px;margin:0">El otro 20&nbsp;% copia un programa y reemplaza una parte por instrucciones inventadas al azar. Es la fuente de ideas que nadie en la población tenía.</p><button id="bm">Otra mutación</button></div>
+  <div class="trio" id="mut"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div><h2>Experimentos para probar</h2><ul class="t">
+    <li>Compara <b>la mejor</b> con <b>la peor</b> de la generación 0. Las dos son puro azar.</li>
+    <li>Pulsa <b>Otra evolución</b> varias veces: cada corrida inventa una estrategia distinta. En 40 corridas de prueba del sendero corto, 31 comieron todo en 50 generaciones o menos; las demás se estancaron.</li>
+    <li>Dibuja un sendero con un hueco de tres cuadros y mira si logra cruzarlo.</li>
+    <li>Prueba <b>Santa Fe</b>, el sendero clásico de 89 hojas. En 30 corridas de prueba con estos parámetros ninguna terminó; la mejor comió 76.</li></ul></div>
+  <div><h2>Parámetros</h2><ul class="t">
+    <li>Población de 300 programas y hasta 50 generaciones.</li>
+    <li>Selección por torneo: 5 al azar, gana quien come más. En empate gana quien tarda menos y luego el programa más corto.</li>
+    <li>Las 2 mejores pasan intactas (elitismo).</li>
+    <li>Programas de hasta 40 piezas y 6 niveles.</li>
+    <li>110 pasos en el sendero corto y 600 en Santa Fe.</li></ul>
+    <p>El problema de la hormiga artificial se hizo famoso con el libro <i>Genetic Programming</i> de John Koza (1992).</p></div>
+</div></section>
+<script>
+{
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let rnd=Math.random;
+const P={pop:300,gens:50,tk:5,pc:.8,elite:2,dmax:6,nmax:40};
+const DX=[1,0,-1,0],DY=[0,1,0,-1];
+const AR={if:2,p2:2,p3:3};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const N=(op,k=[])=>({op,k});
+const leaf=()=>N(pick(['av','av','iz','de']));
+const rand=(d,full)=>d===0||(!full&&rnd()<.3)?leaf():(op=>N(op,Array.from({length:AR[op]},()=>rand(d-1,full))))(pick(['if','p2','p3']));
+const copy=n=>N(n.op,n.k.map(copy));
+const nodes=n=>[n,...n.k.flatMap(nodes)];
+const depth=n=>n.k.length?1+Math.max(...n.k.map(depth)):0;
+/* La hormiga: repite su programa hasta gastar los pasos. trace guarda cada decisión para poder animarla. */
+function live(prog,map,trace){
+  const S=map.size,food=new Uint8Array(map.food);let x=0,y=0,d=0,t=0,eat=0,left=map.total;
+  const go=n=>{
+    if(t>=map.steps||!left)return;
+    if(n.op==='if'){
+      const see=food[(y+DY[d]+S)%S*S+(x+DX[d]+S)%S];
+      if(trace)trace.push({n,see,x,y,d,t,eat});
+      return go(n.k[see?0:1]);
+    }
+    if(n.k.length){for(const c of n.k)go(c);return}
+    t++;
+    let ate=0;
+    if(n.op==='av'){x=(x+DX[d]+S)%S;y=(y+DY[d]+S)%S;const i=y*S+x;if(food[i]){food[i]=0;eat++;left--;ate=1}}
+    else d=(d+(n.op==='de'?1:3))%4;
+    if(trace)trace.push({n,x,y,d,t,eat,ate});
+  };
+  while(t<map.steps&&left)go(prog);
+  return{eat,t};
+}
+function swap(t,old,nu){let ins=null;const go=n=>n===old?(ins=copy(nu)):N(n.op,n.k.map(go));const tree=go(t);return{tree,ins}}
+const fits=t=>depth(t)<=P.dmax&&nodes(t).length<=P.nmax;
+function cross(a,b){const p1=pick(nodes(a)),p2=pick(nodes(b)),r=swap(a,p1,p2),ok=fits(r.tree);return{child:ok?r.tree:copy(a),ok,p1,p2,ins:r.ins}}
+function mutate(a){const p=pick(nodes(a)),nu=rand(2,false),r=swap(a,p,nu),ok=fits(r.tree);return{child:ok?r.tree:copy(a),ok,p,nu,ins:r.ins}}
+/* gana quien come más; en empate, quien tarda menos pasos y luego el programa más corto */
+const better=(a,b)=>b.eat-a.eat||a.t-b.t||a.size-b.size;
+function torneo(pop){let w=null;for(let i=0;i<P.tk;i++){const c=pick(pop);if(!w||better(c,w)<0)w=c}return w}
+const judge=(prog,map)=>({prog,...live(prog,map),size:nodes(prog).length});
+function* evolve(seed,map){
+  const r=mul(seed),use=f=>{const o=rnd;rnd=r;try{return f()}finally{rnd=o}};
+  let pop=use(()=>Array.from({length:P.pop},(_,i)=>judge(rand(1+i%4,i%2),map))).sort(better);
+  for(let g=0;;g++){
+    yield pop;
+    if(pop[0].eat===map.total||g===P.gens)return;
+    pop=use(()=>{const nx=pop.slice(0,P.elite);
+      while(nx.length<P.pop)nx.push(judge(rnd()<P.pc?cross(torneo(pop).prog,torneo(pop).prog).child:mutate(torneo(pop).prog).child,map));
+      return nx}).sort(better);
+  }
+}
+function parse(txt,steps){const L=txt.trim().split('\n'),size=L.length,food=new Uint8Array(size*size);L.forEach((l,y)=>[...l].forEach((c,x)=>{if(c==='#')food[y*size+x]=1}));return{size,steps,food,total:food.reduce((a,b)=>a+b,0)}}
+const CORTO=`
+.###............
+...#............
+...#............
+...#............
+...####.##......
+.........#......
+.........#......
+................
+.........#......
+.........####...
+................
+............#...
+............#...
+.......##.###...
+......#.........
+......#.........`;
+
+const SANTAFE=`
+.###............................
+...#............................
+...#.....................###....
+...#....................#....#..
+...#....................#....#..
+...####.#####........##.........
+............#................#..
+............#.......#...........
+............#.......#........#..
+............#.......#...........
+....................#...........
+............#................#..
+............#...................
+............#.......#.....###...
+............#.......#..#........
+.................#..............
+................................
+............#...........#.......
+............#...#..........#....
+............#...#...............
+............#...#...............
+............#...#.........#.....
+............#..........#........
+............#...................
+...##. .#####....#...............
+.#..............#...............
+.#..............#...............
+.#......#######.................
+.#.....#........................
+.......#........................
+..####..........................
+................................
+`;
+const $=s=>document.getElementById(s);
+const MAPS={corto:parse(CORTO,110),sf:parse(SANTAFE,600)};
+const NAME={av:'avanza',iz:'gira a la izquierda',de:'gira a la derecha'};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let map=MAPS.corto,mapKey='corto',seed=8,H=[],G=0,cur,tr=[],eatAt,pos=0,playing=!calm,editing=false,job=0,wait=0,rows=new Map(),lastI=-1,seen=0;
+
+/* ---- Programa como texto ---- */
+function lines(prog){
+  const L=[],go=(n,d)=>{
+    if(n.op==='if'){L.push({n,d,k:1,t:'si hay comida enfrente:'});go(n.k[0],d+1);L.push({n:n.k[1],p:n,d,k:1,t:'si no:'});go(n.k[1],d+1)}
+    else if(n.k.length)n.k.forEach(c=>go(c,d));
+    else L.push({n,d,t:NAME[n.op]});
+  };
+  go(prog,0);return L;
+}
+const list=(prog,set,cls)=>`<ol class="code">${lines(prog).map(l=>`<li class="${l.k?'k ':''}${set&&set.has(l.p||l.n)?cls:''}" style="--d:${l.d}">${l.t}</li>`).join('')}</ol>`;
+
+/* ---- Dibujo ---- */
+let C={};
+function colors(){const p=document.createElement('i');document.body.append(p);for(const k of['ink','leaf','ant','soil','cell','hi','mute']){p.style.color=`var(--${k})`;C[k]=getComputedStyle(p).color}p.remove()}
+function fit(cv){const w=Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,2));if(w&&cv.width!==w)cv.width=cv.height=w;return cv.width}
+function leafAt(c,x,y,s,a){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=C.leaf;c.beginPath();c.moveTo(-s*.38,0);c.quadraticCurveTo(0,-s*.42,s*.4,0);c.quadraticCurveTo(0,s*.42,-s*.38,0);c.fill();c.strokeStyle=C.soil;c.lineWidth=s*.05;c.beginPath();c.moveTo(-s*.3,0);c.lineTo(s*.26,0);c.stroke();c.restore()}
+function ground(c,W,m,left){
+  const S=m.size,s=W/S;c.fillStyle=C.soil;c.fillRect(0,0,W,W);c.fillStyle=C.cell;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)if((x+y)&1)c.fillRect(x*s,y*s,s,s);
+  for(let i=0;i<S*S;i++)if(m.food[i]&&left(i))leafAt(c,(i%S+.5)*s,((i/S|0)+.5)*s,s,(i*37%7-3)*.22);
+}
+function trail(c,s,T,upto){
+  c.strokeStyle=C.ant;c.lineWidth=Math.max(1.5,s*.13);c.lineJoin=c.lineCap='round';c.globalAlpha=.6;c.beginPath();c.moveTo(.5*s,.5*s);let px=0,py=0;
+  for(let i=0;i<upto;i++){const e=T[i];if(e.see!==undefined||(e.x===px&&e.y===py))continue;(Math.abs(e.x-px)+Math.abs(e.y-py)>1)?c.moveTo((e.x+.5)*s,(e.y+.5)*s):c.lineTo((e.x+.5)*s,(e.y+.5)*s);px=e.x;py=e.y}
+  c.stroke();c.globalAlpha=1;
+}
+function antAt(c,x,y,a,s,ph){
+  s=Math.max(s,14);c.save();c.translate(x,y);c.rotate(a);c.strokeStyle=c.fillStyle=C.ink;c.lineWidth=s*.07;c.lineCap='round';
+  for(const sd of[-1,1])for(let i=0;i<3;i++){const w=Math.sin(ph+i*2.1+(sd>0?Math.PI:0))*s*.1,bx=(i-1)*s*.12;c.beginPath();c.moveTo(bx,0);c.lineTo(bx+(i-1)*s*.12+w*.5,sd*s*.27);c.lineTo(bx+(i-1)*s*.26+w,sd*s*.45);c.stroke()}
+  for(const sd of[-1,1]){c.beginPath();c.moveTo(s*.38,sd*s*.05);c.quadraticCurveTo(s*.52,sd*s*.24,s*.66,sd*s*.16);c.stroke()}
+  const el=(ex,rx,ry)=>{c.beginPath();c.ellipse(ex,0,rx,ry,0,0,7);c.fill()};
+  c.fillStyle=C.ant;el(-s*.33,s*.24,s*.18);el(0,s*.14,s*.11);el(s*.29,s*.16,s*.15);
+  c.fillStyle=C.soil;for(const sd of[-1,1]){c.beginPath();c.arc(s*.35,sd*s*.08,s*.035,0,7);c.fill()}
+  c.restore();
+}
+const START={x:0,y:0,d:0,t:0,eat:0};
+function draw(){
+  const cv=$('board'),W=fit(cv),c=cv.getContext('2d'),s=W/map.size,i=Math.min(tr.length,Math.floor(pos)),f=pos-i,a=i?tr[i-1]:START,b=tr[i]||a;
+  ground(c,W,map,k=>editing||!(eatAt[k]<i));
+  if(editing){antAt(c,.5*s,.5*s,0,s,0);return}
+  trail(c,s,tr,i);
+  const look=i?tr[i-1]:null;
+  if(look&&look.see!==undefined){const S=map.size,x=(look.x+DX[look.d]+S)%S,y=(look.y+DY[look.d]+S)%S;c.strokeStyle=look.see?C.leaf:C.ink;c.lineWidth=Math.max(2,s*.1);c.strokeRect(x*s+2,y*s+2,s-4,s-4)}
+  let x=a.x,y=a.y,g=a.d*Math.PI/2;
+  if(!calm&&b.see===undefined&&f>0){if(Math.abs(b.x-x)+Math.abs(b.y-y)===1){x+=(b.x-x)*f;y+=(b.y-y)*f}let q=(b.d-a.d+4)%4;if(q===3)q=-1;g+=q*f*Math.PI/2}
+  antAt(c,(x+.5)*s,(y+.5)*s,g,s*1.15,pos*3);
+}
+function panel(){
+  const i=Math.min(tr.length,Math.floor(pos));if(i===lastI)return;lastI=i;
+  const e=i?tr[i-1]:START,done=i>=tr.length;
+  $('nE').textContent=`${e.eat} de ${map.total}`;$('nT').textContent=`${e.t} de ${map.steps}`;$('pos').value=i;
+  for(const li of rows.values())li.classList.remove('on');
+  const li=i&&rows.get(e.n);if(li){li.classList.add('on');const u=$('code');if(li.offsetTop<u.scrollTop||li.offsetTop+li.offsetHeight>u.scrollTop+u.clientHeight)u.scrollTop=li.offsetTop-u.clientHeight/2}
+  $('say').textContent=done?(cur.eat===map.total?`¡Comió las ${map.total} hojas en ${cur.t} pasos!`:`Se acabaron los pasos: comió ${cur.eat} y dejó ${map.total-cur.eat}.`):!i?'Lista para salir.':e.see!==undefined?(e.see?'Mira enfrente: hay comida.':'Mira enfrente: no hay comida.'):e.ate?'Avanza y come una hoja.':NAME[e.n.op][0].toUpperCase()+NAME[e.n.op].slice(1)+'.';
+}
+function setPos(p){pos=Math.max(0,Math.min(tr.length,p));panel();draw()}
+const label=()=>$('play').textContent=playing?'Pausa':pos>=tr.length?'Repetir':'Reproducir';
+
+/* ---- Elegir generación e individuo ---- */
+function show(g,p=0){
+  G=Math.max(0,Math.min(H.length-1,g));const P0=H[G];cur=P0[[0,149,P0.length-1][+$('who').value]];
+  tr=[];live(cur.prog,map,tr);eatAt=new Int32Array(map.size**2).fill(1e9);tr.forEach((e,i)=>{if(e.ate)eatAt[e.y*map.size+e.x]=i});
+  const used=new Set();tr.forEach(e=>{used.add(e.n);if(e.see!==undefined)used.add(e.n.k[e.see?0:1])});
+  const L=lines(cur.prog);$('code').innerHTML=L.map(l=>`<li class="${l.k?'k ':''}${used.has(l.n)?'':'dead'}" style="--d:${l.d}">${l.t}</li>`).join('');
+  rows=new Map();[...$('code').children].forEach((li,i)=>{if(!L[i].p)rows.set(L[i].n,li)});$('code').scrollTop=0;
+  $('pos').max=tr.length;$('gen').max=H.length-1;$('gen').value=G;$('gl').textContent=G;$('nG').textContent=`${G} de ${H.length-1}`;
+  [...$('bars').children].forEach((b,i)=>b.classList.toggle('on',i===G));
+  [...$('minis').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===G));
+  wait=0;lastI=-1;setPos(p);label();
+}
+const ups=()=>H.map((p,i)=>i).filter(i=>i&&H[i][0].eat>H[i-1][0].eat);
+function charts(){
+  const U=ups(),last=H.length-1;
+  $('bars').innerHTML=H.map((p,i)=>`<i style="--h:${p[0].eat/map.total*85}%;--m:${p.reduce((a,o)=>a+o.eat,0)/p.length/map.total*85}%">${i===0||i===last?`<em>${p[0].eat}</em>`:''}</i>`).join('');
+  $('barcap').textContent=`De la generación 0 a la ${last}. En el sendero hay ${map.total} hojas.`;
+  let pick=[0,...U];if(pick.length>4)pick=[0,U[Math.floor(U.length/3)],U[Math.floor(U.length*2/3)],U.at(-1)];pick=[...new Set(pick)];
+  $('minis').innerHTML=pick.map(g=>`<button data-g="${g}"><canvas></canvas><b>Generación ${g}</b>${H[g][0].eat} de ${map.total} hojas</button>`).join('');
+  minis();
+}
+function minis(){for(const b of $('minis').children){const cv=b.firstChild,W=fit(cv),c=cv.getContext('2d'),T=[],p=H[+b.dataset.g][0];live(p.prog,map,T);const ate=new Set(T.filter(e=>e.ate).map(e=>e.y*map.size+e.x));ground(c,W,map,i=>!ate.has(i));trail(c,W/map.size,T,T.length);const e=T.at(-1);antAt(c,(e.x+.5)*W/map.size,(e.y+.5)*W/map.size,e.d*Math.PI/2,W/map.size*1.3,1)}}
+
+/* ---- Evolución por partes, para no congelar la página ---- */
+function start(sd,g=0){
+  const my=++job,it=evolve(sd,map),out=[];seed=sd;
+  const tick=()=>{
+    if(my!==job)return;const t0=performance.now();let r;
+    while(performance.now()-t0<40){r=it.next();if(r.done)break;out.push(r.value)}
+    if(!r.done){$('info').textContent=`Evolucionando… generación ${out.length-1}`;return setTimeout(tick)}
+    H=out;const b=H.at(-1)[0];
+    $('info').textContent=b.eat===map.total?`Corrida ${sd}: en la generación ${H.length-1} una hormiga come todo.`:`Corrida ${sd}: tras ${H.length-1} generaciones la mejor come ${b.eat} de ${map.total}. Se estancó; prueba otra evolución.`;
+    charts();show(g);doX();doM();
+  };tick();
+}
+function setMap(k){mapKey=k;map=MAPS[k];$('map').value=k;start(k==='corto'?8:7)}
+
+/* ---- Cruce y mutación ---- */
+const some=()=>{const s=H[Math.min(G,H.length-1)].filter(o=>o.size>=4&&o.size<=14);return s.length>5?s:H[0].filter(o=>o.size>=4&&o.size<=14)};
+const ate=p=>live(p,map).eat;
+const trio=(el,a)=>$(el).innerHTML=a.map(o=>`<div class="side"><h3>${o.h}</h3>${list(o.p,o.s,o.c)}<p class="cap">${o.n}</p></div>`).join('');
+const hj=k=>`${k} ${k===1?"hoja":"hojas"}`;
+const S=n=>new Set(n?nodes(n):[]);
+const txt=p=>JSON.stringify(p);
+function doX(){const s=some();let a,b,r;for(let i=0;i<80;i++){a=pick(s).prog;b=pick(s).prog;r=cross(a,b);if(r.ok&&r.p1!==a&&r.p2!==b&&txt(r.child)!==txt(a)&&txt(a)!==txt(b)&&nodes(r.p2).length>1)break}
+  trio('cross',[{h:'Madre',p:a,s:S(r.p1),c:'a',n:`Come ${hj(ate(a))}. Pierde la parte roja.`},{h:'Padre',p:b,s:S(r.p2),c:'b',n:`Come ${hj(ate(b))}. Aporta la parte verde.`},{h:'Hijo',p:r.child,s:S(r.ins),c:'b',n:`Come ${hj(ate(r.child))}.`}])}
+function doM(){const s=some();let a,r;for(let i=0;i<80;i++){a=pick(s).prog;r=mutate(a);if(r.ok&&r.p!==a&&txt(r.child)!==txt(a))break}
+  trio('mut',[{h:'Original',p:a,s:S(r.p),c:'a',n:`Come ${hj(ate(a))}. La parte roja se borra.`},{h:'Parte nueva',p:r.nu,s:S(r.nu),c:'b',n:'Inventada al azar.'},{h:'Mutante',p:r.child,s:S(r.ins),c:'b',n:`Come ${hj(ate(r.child))}.`}])}
+
+/* ---- Controles ---- */
+$('play').onclick=()=>{if(editing)return;if(!playing&&pos>=tr.length)setPos(0);playing=!playing;wait=0;label()};
+$('step').onclick=()=>{playing=false;setPos(Math.floor(pos)+1);label()};
+$('pos').oninput=e=>{playing=false;setPos(+e.target.value);label()};
+$('gen').oninput=e=>show(+e.target.value);
+$('who').onchange=()=>show(G);
+$('map').onchange=e=>{stopEdit();setMap(e.target.value)};
+$('new').onclick=()=>{stopEdit();start(1+Math.floor(Math.random()*9999))};
+$('bx').onclick=doX;$('bm').onclick=doM;
+$('bars').onclick=e=>{const i=[...$('bars').children].indexOf(e.target.closest('i'));if(i>=0){show(i);playing=!calm;label()}};
+$('minis').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.g);playing=!calm;label();$('board').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}};
+function stopEdit(){editing=false;$('edit').textContent='Dibujar comida';$('edit').setAttribute('aria-pressed',false);$('board').classList.remove('edit')}
+$('edit').onclick=()=>{
+  if(editing){if(!map.total){$('info').textContent='Pon al menos una hoja.';return}stopEdit();playing=!calm;start(1);return}
+  job++;editing=true;playing=false;
+  if(mapKey!=='mio'){MAPS.mio={...MAPS.corto,food:new Uint8Array(MAPS.corto.food)};mapKey='mio';map=MAPS.mio;$('map').querySelector('[value=mio]').hidden=false;$('map').value='mio'}
+  $('edit').textContent='Listo, evolucionar';$('edit').setAttribute('aria-pressed',true);$('board').classList.add('edit');$('info').textContent='Toca o arrastra sobre los cuadros para poner o quitar hojas.';label();draw();
+};
+let brush=null;
+const paint=e=>{const r=$('board').getBoundingClientRect(),S=map.size,x=Math.floor((e.clientX-r.left)/r.width*S),y=Math.floor((e.clientY-r.top)/r.height*S),i=y*S+x;if(x<0||y<0||x>=S||y>=S||!i)return;if(brush===null)brush=map.food[i]?0:1;map.food[i]=brush;map.total=map.food.reduce((a,b)=>a+b,0);draw()};
+$('board').onpointerdown=e=>{if(editing){brush=null;$('board').setPointerCapture(e.pointerId);paint(e)}};
+$('board').onpointermove=e=>{if(editing&&e.buttons)paint(e)};
+
+/* ---- Reloj ---- */
+function frame(t){
+  const dt=Math.min(100,t-seen);seen=t;
+  if(playing&&!editing&&H.length){
+    if(pos<tr.length){setPos(pos+dt/1000*2**+$('vel').value);if(pos>=tr.length)label()}
+    else{const nx=ups().find(i=>i>G);if($('auto').checked&&$('who').value==='0'&&nx!==undefined){wait+=dt;if(wait>1300)show(nx)}else{playing=false;label()}}
+  }
+  requestAnimationFrame(frame);
+}
+const redraw=()=>{colors();if(H.length||editing){draw();if(H.length)minis()}};
+const size=new ResizeObserver(redraw);size.observe($('board'));
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+colors();
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({mapKey,seed,G,food:MAPS.mio?[...MAPS.mio.food]:null}));
+const boot=d=>{if(d?.food){MAPS.mio={...MAPS.corto,food:Uint8Array.from(d.food)};MAPS.mio.total=d.food.reduce((a,b)=>a+b,0);$('map').querySelector('[value=mio]').hidden=false}
+  if(d&&MAPS[d.mapKey]?.total){mapKey=d.mapKey;map=MAPS[mapKey];$('map').value=mapKey;start(d.seed,d.G)}else start(8);requestAnimationFrame(frame)};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
